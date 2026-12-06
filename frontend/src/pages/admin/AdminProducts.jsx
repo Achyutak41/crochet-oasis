@@ -1,12 +1,67 @@
 import { useMemo, useState } from "react";
-
+import MarkdownDescription from "../../components/MarkdownDescription";
 import AdminNavbar from "../../components/admin/AdminNavbar";
 import AdminSidebar from "../../components/admin/AdminSidebar";
 
 import { useProducts } from "../../context/ProductContext";
 
 
+// =========================================================
+// Google Drive Image URL Converter
+// =========================================================
+const getImageUrl = (url) => {
+  if (!url || typeof url !== "string") {
+    return null;
+  }
+
+  const trimmedUrl = url.trim();
+
+  if (!trimmedUrl) {
+    return null;
+  }
+
+  // Already converted Google Drive URL
+  if (
+    trimmedUrl.includes("drive.google.com/uc?") &&
+    trimmedUrl.includes("id=")
+  ) {
+    return trimmedUrl;
+  }
+
+  // Google Drive sharing URL:
+  // https://drive.google.com/file/d/FILE_ID/view
+  const fileMatch = trimmedUrl.match(
+    /drive\.google\.com\/file\/d\/([^/]+)/
+  );
+
+  if (fileMatch) {
+    const fileId = fileMatch[1];
+
+    return `https://drive.google.com/uc?export=view&id=${fileId}`;
+  }
+
+  // Google Drive open URL:
+  // https://drive.google.com/open?id=FILE_ID
+  const openMatch = trimmedUrl.match(
+    /drive\.google\.com\/open\?id=([^&]+)/
+  );
+
+  if (openMatch) {
+    const fileId = openMatch[1];
+
+    return `https://drive.google.com/uc?export=view&id=${fileId}`;
+  }
+
+  // Normal image URL
+  return trimmedUrl;
+};
+
+
 function AdminProducts() {
+
+  // =========================================================
+  // Product Context
+  // =========================================================
 
   const {
     products,
@@ -16,19 +71,30 @@ function AdminProducts() {
   } = useProducts();
 
 
+  // =========================================================
+  // Search / Filter
+  // =========================================================
+
   const [search, setSearch] = useState("");
 
   const [categoryFilter, setCategoryFilter] =
     useState("All");
 
 
+  // =========================================================
+  // Modal State
+  // =========================================================
+
   const [showForm, setShowForm] =
     useState(false);
-
 
   const [editingProduct, setEditingProduct] =
     useState(null);
 
+
+  // =========================================================
+  // Product Form
+  // =========================================================
 
   const [productForm, setProductForm] = useState({
     name: "",
@@ -39,6 +105,10 @@ function AdminProducts() {
   });
 
 
+  // =========================================================
+  // Categories
+  // =========================================================
+
   const categories = [
     "All",
     "Home Decor",
@@ -46,6 +116,10 @@ function AdminProducts() {
     "Gifts",
   ];
 
+
+  // =========================================================
+  // Filter Products
+  // =========================================================
 
   const filteredProducts = useMemo(() => {
 
@@ -55,8 +129,12 @@ function AdminProducts() {
         search.toLowerCase();
 
 
+      const productName =
+        product.name || "";
+
+
       const matchesSearch =
-        product.name
+        productName
           .toLowerCase()
           .includes(searchText);
 
@@ -80,6 +158,10 @@ function AdminProducts() {
   ]);
 
 
+  // =========================================================
+  // Open Add Product Form
+  // =========================================================
+
   const openAddForm = () => {
 
     setEditingProduct(null);
@@ -93,36 +175,44 @@ function AdminProducts() {
     });
 
     setShowForm(true);
-
   };
 
+
+  // =========================================================
+  // Open Edit Product Form
+  // =========================================================
 
   const openEditForm = (product) => {
 
     setEditingProduct(product);
 
     setProductForm({
-      name: product.name,
-      category: product.category,
-      price: product.price,
-      image: product.image,
-      description:
-        product.description || "",
+      name: product.name || "",
+      category: product.category || "Home Decor",
+      price: product.price || "",
+      image: product.image || "",
+      description: product.description || "",
     });
 
     setShowForm(true);
-
   };
 
+
+  // =========================================================
+  // Close Form
+  // =========================================================
 
   const closeForm = () => {
 
     setShowForm(false);
 
     setEditingProduct(null);
-
   };
 
+
+  // =========================================================
+  // Handle Form Changes
+  // =========================================================
 
   const handleChange = (event) => {
 
@@ -136,47 +226,102 @@ function AdminProducts() {
       ...current,
       [name]: value,
     }));
-
   };
 
+
+  // =========================================================
+  // Submit Product
+  // =========================================================
 
   const handleSubmit = async (event) => {
-  event.preventDefault();
 
-  const productData = {
-    name: productForm.name.trim(),
-    category: productForm.category,
-    price: Number(productForm.price),
-    image: productForm.image.trim(),
-    description: productForm.description.trim(),
-  };
+    event.preventDefault();
 
-  try {
-    if (editingProduct) {
-      await updateProduct(
-        editingProduct.id,
-        productData
+
+    // -------------------------------------------------------
+    // Validate Image URL
+    // -------------------------------------------------------
+
+    if (!productForm.image.trim()) {
+
+      alert(
+        "Please enter a product image URL."
       );
-    } else {
-      await addProduct(productData);
+
+      return;
     }
 
-    closeForm();
-  } catch (error) {
-    console.error("Product save failed:", error);
 
-    alert(
-      "Unable to save the product. Please check that the backend is running."
-    );
-  }
-};
+    // -------------------------------------------------------
+    // Prepare Product Data
+    // -------------------------------------------------------
+
+    const productData = {
+      name: productForm.name.trim(),
+
+      category: productForm.category,
+
+      price: Number(productForm.price),
+
+      image: productForm.image.trim(),
+
+      description:
+        productForm.description.trim(),
+    };
 
 
-  const handleDelete = (product) => {
+    try {
 
-    const confirmed = window.confirm(
-      `Delete "${product.name}"?`
-    );
+      // -----------------------------------------------------
+      // Update Existing Product
+      // -----------------------------------------------------
+
+      if (editingProduct) {
+
+        await updateProduct(
+          editingProduct.id,
+          productData
+        );
+
+      }
+
+      // -----------------------------------------------------
+      // Add New Product
+      // -----------------------------------------------------
+
+      else {
+
+        await addProduct(productData);
+
+      }
+
+
+      closeForm();
+
+    } catch (error) {
+
+      console.error(
+        "Product save failed:",
+        error
+      );
+
+      alert(
+        "Unable to save the product. Please check that the backend is running."
+      );
+    }
+  };
+
+
+  // =========================================================
+  // Delete Product
+  // =========================================================
+
+  const handleDelete = async (product) => {
+
+    const confirmed =
+      window.confirm(
+        `Delete "${product.name}"?`
+      );
 
 
     if (!confirmed) {
@@ -184,16 +329,42 @@ function AdminProducts() {
     }
 
 
-    deleteProduct(product.id);
+    try {
 
+      await deleteProduct(product.id);
+
+    } catch (error) {
+
+      console.error(
+        "Product delete failed:",
+        error
+      );
+
+      alert(
+        "Unable to delete the product."
+      );
+    }
   };
 
 
+  // =========================================================
+  // Render
+  // =========================================================
+
   return (
+
     <div className="admin-page">
+
+      {/* =====================================================
+          Sidebar
+      ====================================================== */}
 
       <AdminSidebar />
 
+
+      {/* =====================================================
+          Main Admin Area
+      ====================================================== */}
 
       <div className="admin-main">
 
@@ -202,7 +373,10 @@ function AdminProducts() {
 
         <main className="admin-content">
 
-          {/* Header */}
+
+          {/* =================================================
+              Header
+          ================================================== */}
 
           <div className="admin-products-header">
 
@@ -212,9 +386,11 @@ function AdminProducts() {
                 PRODUCT MANAGEMENT
               </p>
 
+
               <h1>
                 Products
               </h1>
+
 
               <p>
                 Manage the products available
@@ -235,7 +411,9 @@ function AdminProducts() {
           </div>
 
 
-          {/* Search + Filter */}
+          {/* =================================================
+              Search + Filter
+          ================================================== */}
 
           <section className="admin-product-controls">
 
@@ -276,7 +454,9 @@ function AdminProducts() {
           </section>
 
 
-          {/* Products */}
+          {/* =================================================
+              Products
+          ================================================== */}
 
           {filteredProducts.length === 0 ? (
 
@@ -286,9 +466,11 @@ function AdminProducts() {
                 🧶
               </div>
 
+
               <h3>
                 No products found
               </h3>
+
 
               <p>
                 Try another search or add
@@ -301,48 +483,120 @@ function AdminProducts() {
 
             <section className="admin-products-grid">
 
-              {filteredProducts.map(
-                (product) => (
+              {filteredProducts.map((product) => {
+
+                // ------------------------------------------------
+                // Convert Google Drive image URL
+                // ------------------------------------------------
+
+                const imageUrl =
+                  getImageUrl(product.image);
+
+
+                return (
 
                   <article
                     className="admin-product-card"
                     key={product.id}
                   >
 
+
+                    {/* ==========================================
+                        Product Image
+                    =========================================== */}
+
                     <div className="admin-product-image">
 
-                      <img
-                        src={product.image}
-                        alt={product.name}
-                      />
+                      {imageUrl ? (
+
+                        <img
+                          src={imageUrl}
+                          alt={
+                            product.name ||
+                            "Product image"
+                          }
+
+                          onError={(event) => {
+
+                            // Hide broken image
+                            event.currentTarget.style.display =
+                              "none";
+
+                            // Show fallback
+                            const parent =
+                              event.currentTarget
+                                .parentElement;
+
+                            if (parent) {
+
+                              parent.classList.add(
+                                "image-error"
+                              );
+
+                            }
+
+                          }}
+                        />
+
+                      ) : (
+
+                        <div className="admin-no-image">
+
+                          <span>
+                            🧶
+                          </span>
+
+                          <span>
+                            No image
+                          </span>
+
+                        </div>
+
+                      )}
 
                     </div>
 
 
+                    {/* ==========================================
+                        Product Information
+                    =========================================== */}
+
                     <div className="admin-product-info">
+
 
                       <span className="admin-product-category">
                         {product.category}
                       </span>
 
+
                       <h3>
                         {product.name}
                       </h3>
 
+
                       <strong>
-                        ₹{product.price.toLocaleString("en-IN")}
+
+                        ₹
+                        {Number(
+                          product.price || 0
+                        ).toLocaleString("en-IN")}
+
                       </strong>
 
+
                       {product.description && (
+  <MarkdownDescription
+    content={product.description}
+  />
+)}
 
-                        <p>
-                          {product.description}
-                        </p>
 
-                      )}
-
+                      {/* ========================================
+                          Product Actions
+                      ========================================= */}
 
                       <div className="admin-product-actions">
+
 
                         <button
                           type="button"
@@ -365,14 +619,16 @@ function AdminProducts() {
                           Delete
                         </button>
 
+
                       </div>
 
                     </div>
 
                   </article>
 
-                )
-              )}
+                );
+
+              })}
 
             </section>
 
@@ -383,7 +639,9 @@ function AdminProducts() {
       </div>
 
 
-      {/* Add/Edit Modal */}
+      {/* =====================================================
+          Add / Edit Product Modal
+      ====================================================== */}
 
       {showForm && (
 
@@ -392,6 +650,7 @@ function AdminProducts() {
           onClick={closeForm}
         >
 
+
           <div
             className="admin-product-form-modal"
             onClick={(event) =>
@@ -399,20 +658,30 @@ function AdminProducts() {
             }
           >
 
+
+            {/* ===============================================
+                Modal Header
+            ================================================ */}
+
             <div className="admin-modal-header">
 
               <div>
 
                 <p className="admin-section-tag">
+
                   {editingProduct
                     ? "EDIT PRODUCT"
                     : "NEW PRODUCT"}
+
                 </p>
 
+
                 <h2>
+
                   {editingProduct
                     ? "Edit Product"
                     : "Add Product"}
+
                 </h2>
 
               </div>
@@ -429,16 +698,24 @@ function AdminProducts() {
             </div>
 
 
+            {/* ===============================================
+                Product Form
+            ================================================ */}
+
             <form
               className="admin-product-form"
               onSubmit={handleSubmit}
             >
+
+
+              {/* Product Name */}
 
               <div className="admin-form-group">
 
                 <label>
                   Product Name
                 </label>
+
 
                 <input
                   type="text"
@@ -452,13 +729,17 @@ function AdminProducts() {
               </div>
 
 
+              {/* Category + Price */}
+
               <div className="admin-form-row">
+
 
                 <div className="admin-form-group">
 
                   <label>
                     Category
                   </label>
+
 
                   <select
                     name="category"
@@ -470,9 +751,11 @@ function AdminProducts() {
                       Home Decor
                     </option>
 
+
                     <option value="Accessories">
                       Accessories
                     </option>
+
 
                     <option value="Gifts">
                       Gifts
@@ -489,6 +772,7 @@ function AdminProducts() {
                     Price (₹)
                   </label>
 
+
                   <input
                     type="number"
                     name="price"
@@ -504,23 +788,34 @@ function AdminProducts() {
               </div>
 
 
+              {/* Image URL */}
+
               <div className="admin-form-group">
 
                 <label>
                   Image URL
                 </label>
 
+
                 <input
                   type="url"
                   name="image"
                   value={productForm.image}
                   onChange={handleChange}
-                  placeholder="https://..."
+                  placeholder="Paste Google Drive image link"
                   required
                 />
 
+
+                <small>
+                  Google Drive:
+                  Share → Anyone with the link → Viewer
+                </small>
+
               </div>
 
+
+              {/* Description */}
 
               <div className="admin-form-group">
 
@@ -528,18 +823,34 @@ function AdminProducts() {
                   Description
                 </label>
 
+
                 <textarea
-                  name="description"
-                  value={productForm.description}
-                  onChange={handleChange}
-                  placeholder="Describe the product..."
-                  rows="4"
-                />
+  name="description"
+  value={productForm.description}
+  onChange={handleChange}
+  placeholder={`Write your product description using Markdown...
+
+**Features**
+- Handmade crochet
+- Premium wool
+
+### Care Instructions
+Keep away from water.`}
+  rows="8"
+/>
+
+<small className="markdown-help">
+  Supports Markdown: **bold**, *italic*,
+  headings, bullet lists and links.
+</small>
 
               </div>
 
 
+              {/* Form Buttons */}
+
               <div className="admin-form-actions">
+
 
                 <button
                   type="button"
@@ -554,9 +865,11 @@ function AdminProducts() {
                   type="submit"
                   className="admin-save-button"
                 >
+
                   {editingProduct
                     ? "Save Changes"
                     : "Add Product"}
+
                 </button>
 
               </div>
@@ -572,5 +885,6 @@ function AdminProducts() {
     </div>
   );
 }
+
 
 export default AdminProducts;

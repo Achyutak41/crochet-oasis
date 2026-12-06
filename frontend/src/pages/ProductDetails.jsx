@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { useProducts } from "../context/ProductContext";
 import { useCart } from "../context/CartContext";
 
+import MarkdownDescription from "../components/MarkdownDescription";
+
 function ProductDetails() {
   const { products } = useProducts();
   const { id } = useParams();
@@ -17,7 +19,7 @@ function ProductDetails() {
     (item) => item.id === Number(id)
   );
 
-  // Handle Escape key and prevent background scrolling
+  // Full-screen image keyboard handling
   useEffect(() => {
     if (!isImageOpen) return;
 
@@ -75,6 +77,7 @@ function ProductDetails() {
 
         {/* Product Image */}
         <div className="product-details-image">
+
           <button
             type="button"
             className="product-image-preview-button"
@@ -90,6 +93,7 @@ function ProductDetails() {
               Click to enlarge
             </span>
           </button>
+
         </div>
 
         {/* Product Information */}
@@ -99,28 +103,46 @@ function ProductDetails() {
             {product.category}
           </p>
 
-          <h1>{product.name}</h1>
+          <h1>
+            {product.name}
+          </h1>
 
           <p className="product-details-price">
             ₹{product.price}
           </p>
 
-          <p className="product-details-description">
-            This beautiful handmade crochet product
-            is carefully crafted with attention to
-            detail. Each piece is unique and made
-            with care.
-          </p>
+          {/* Actual Product Description */}
+          <div className="product-details-description">
+
+            {product.description ? (
+              <MarkdownDescription
+                content={product.description}
+              />
+            ) : (
+              <p>No description available.</p>
+            )}
+
+          </div>
 
           {/* Quantity */}
           <div className="quantity-section">
+
             <label>Quantity</label>
 
             <div className="quantity-control">
-              <button onClick={handleDecrease}>−</button>
+
+              <button onClick={handleDecrease}>
+                −
+              </button>
+
               <span>{quantity}</span>
-              <button onClick={handleIncrease}>+</button>
+
+              <button onClick={handleIncrease}>
+                +
+              </button>
+
             </div>
+
           </div>
 
           {/* Actions */}
@@ -161,11 +183,14 @@ function ProductDetails() {
             </div>
 
           </div>
+
         </div>
+
       </div>
 
       {/* Full-size Image Lightbox */}
       {isImageOpen && (
+
         <div
           className="product-image-lightbox"
           role="dialog"
@@ -173,6 +198,7 @@ function ProductDetails() {
           aria-label={`Full-size image of ${product.name}`}
           onClick={() => setIsImageOpen(false)}
         >
+
           <button
             type="button"
             className="product-image-lightbox-close"
@@ -188,7 +214,9 @@ function ProductDetails() {
             className="product-image-lightbox-img"
             onClick={(event) => event.stopPropagation()}
           />
+
         </div>
+
       )}
 
     </main>

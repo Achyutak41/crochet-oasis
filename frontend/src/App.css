@@ -6419,3 +6419,142 @@
     right: 12px;
   }
 }
+
+
+/* =========================================
+   MARKDOWN DESCRIPTION STYLING
+========================================= */
+
+.markdown-content {
+  color: #6d625b;
+  font-size: 15px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.markdown-content > *:first-child {
+  margin-top: 0;
+}
+
+.markdown-content > *:last-child {
+  margin-bottom: 0;
+}
+
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3 {
+  color: #3d3028;
+  line-height: 1.4;
+  margin: 18px 0 10px;
+}
+
+.markdown-content h1 {
+  font-size: 24px;
+}
+
+.markdown-content h2 {
+  font-size: 21px;
+}
+
+.markdown-content h3 {
+  font-size: 18px;
+}
+
+.markdown-content p {
+  margin: 10px 0;
+}
+
+.markdown-content strong {
+  color: #453329;
+  font-weight: 700;
+}
+
+.markdown-content ul,
+.markdown-content ol {
+  padding-left: 24px;
+  margin: 12px 0;
+}
+
+.markdown-content li {
+  margin-bottom: 6px;
+}
+
+.markdown-content a {
+  color: #c87543;
+  text-decoration: underline;
+}
+
+.markdown-content blockquote {
+  margin: 15px 0;
+  padding: 10px 16px;
+  border-left: 3px solid #d97745;
+  background: #fff5ed;
+}
+
+.markdown-content hr {
+  border: none;
+  border-top: 1px solid #eadfd7;
+  margin: 18px 0;
+}
+
+.markdown-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 15px 0;
+  display: block;
+  overflow-x: auto;
+}
+
+.markdown-content th,
+.markdown-content td {
+  border: 1px solid #eadfd7;
+  padding: 9px 12px;
+  text-align: left;
+}
+
+.markdown-content th {
+  background: #fff2e8;
+  color: #453329;
+}
+
+/* Customer product description */
+
+.product-details-description .markdown-content {
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+/* Admin product card description */
+
+.admin-product-info .markdown-content {
+  font-size: 13px;
+  line-height: 1.65;
+  margin-top: 10px;
+}
+
+.admin-product-info .markdown-content h1 {
+  font-size: 17px;
+}
+
+.admin-product-info .markdown-content h2 {
+  font-size: 16px;
+}
+
+.admin-product-info .markdown-content h3 {
+  font-size: 14px;
+}
+
+.admin-product-info .markdown-content ul,
+.admin-product-info .markdown-content ol {
+  padding-left: 19px;
+}
+
+/* Markdown editor guidance */
+
+.markdown-help {
+  display: block;
+  margin-top: 7px;
+  color: #8a776a;
+  font-size: 11px;
+  line-height: 1.5;
+}

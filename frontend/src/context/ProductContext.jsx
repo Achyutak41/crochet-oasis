@@ -11,6 +11,48 @@ const ProductContext = createContext();
 
 const API_URL = `${import.meta.env.VITE_API_URL}/products`;
 
+const convertGoogleDriveUrl = (url) => {
+  if (!url) return url;
+
+  const trimmedUrl = url.trim();
+
+  // Already converted Google Drive URL
+  if (
+    trimmedUrl.includes("drive.google.com/uc?") &&
+    trimmedUrl.includes("id=")
+  ) {
+    return trimmedUrl;
+  }
+
+  // Format:
+  // https://drive.google.com/file/d/FILE_ID/view
+  const fileMatch = trimmedUrl.match(
+    /drive\.google\.com\/file\/d\/([^/]+)/
+  );
+
+  if (fileMatch) {
+    const fileId = fileMatch[1];
+
+    return `https://drive.google.com/uc?export=view&id=${fileId}`;
+  }
+
+  // Format:
+  // https://drive.google.com/open?id=FILE_ID
+  const openMatch = trimmedUrl.match(
+    /drive\.google\.com\/open\?id=([^&]+)/
+  );
+
+  if (openMatch) {
+    const fileId = openMatch[1];
+
+    return `https://drive.google.com/uc?export=view&id=${fileId}`;
+  }
+
+  // If it isn't a Google Drive URL,
+  // keep the original URL.
+  return trimmedUrl;
+};
+
 export function ProductProvider({ children }) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -31,9 +73,14 @@ export function ProductProvider({ children }) {
       setLoading(true);
       setError(null);
 
-      const response = await axios.get(`${API_URL}/`);
+     const response = await axios.get(`${API_URL}/`);
 
-      setProducts(response.data);
+const normalizedProducts = response.data.map((product) => ({
+  ...product,
+  image: convertGoogleDriveUrl(product.image),
+}));
+
+setProducts(normalizedProducts);
     } catch (err) {
       console.error(
         "Failed to fetch products:",
@@ -59,10 +106,13 @@ export function ProductProvider({ children }) {
   const addProduct = async (productData) => {
     try {
       const token = getAdminToken();
-
+      const normalizedProductData = {
+  ...productData,
+  image: convertGoogleDriveUrl(productData.image),
+};
       const response = await axios.post(
         `${API_URL}/`,
-        productData,
+        normalizedProductData,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -70,12 +120,19 @@ export function ProductProvider({ children }) {
         }
       );
 
+      const normalizedProduct = {
+        ...response.data,
+        image: convertGoogleDriveUrl(response.data.image),
+      };
+
+
+
       setProducts((currentProducts) => [
         ...currentProducts,
-        response.data,
+        normalizedProduct,
       ]);
 
-      return response.data;
+      return normalizedProduct;
     } catch (err) {
       console.error(
         "Failed to add product:",
@@ -95,10 +152,13 @@ export function ProductProvider({ children }) {
   ) => {
     try {
       const token = getAdminToken();
-
+      const normalizedProductData = {
+  ...productData,
+  image: convertGoogleDriveUrl(productData.image),
+};
       const response = await axios.put(
         `${API_URL}/${productId}`,
-        productData,
+        normalizedProductData,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -106,15 +166,20 @@ export function ProductProvider({ children }) {
         }
       );
 
+      const normalizedProduct = {
+        ...response.data,
+        image: convertGoogleDriveUrl(response.data.image),
+      };
+
       setProducts((currentProducts) =>
         currentProducts.map((product) =>
           product.id === productId
-            ? response.data
+            ? normalizedProduct
             : product
         )
       );
 
-      return response.data;
+      return normalizedProduct;
     } catch (err) {
       console.error(
         "Failed to update product:",
